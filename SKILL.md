@@ -1,6 +1,6 @@
 ---
 name: eval-prompt-loop
-description: Build and calibrate a weighted rubric, compare baseline and revised prompts on the same input, and route workflow stages to the strongest evaluated candidate. Use for prompt evaluation, prompt completion, or multi-model stage assignment.
+description: Build and calibrate a weighted rubric, compare baseline and revised prompts on the same input, and route workflow stages to the strongest evaluated candidate. Automatically trigger BEFORE finalizing or rendering oral short videos, video scripts, voiceover/TTS narration, audio-visual editing plans, or any complex AI output (口播短视频、短视频脚本、语音配音、TTS、剪辑分镜、模型评测与提示词补齐) so drafts go through Rubric scoring, prompt completion, and order-constraint checks before delivery.
 ---
 
 # Eval Prompt Loop
@@ -11,6 +11,17 @@ Use the installed `eval-prompt-loop` command, or run `python3 -m eval_prompt_loo
 2. Before spending candidate calls, score the poor, medium, and good examples with the same rubric. If scores are not monotone, the overall spread is below 30, or either adjacent gap is below 10, refine the anchors or examples and recalibrate.
 3. Run candidates with only the baseline prompt, then use the round-one feedback to compile the patched prompt. Rerun the same candidates on the same input with the same rubric. Choose `shared` for comparing candidates under the same prompt, or `per-model` to compare their configured workflows.
 4. Read the per-dimension deltas and round-two evidence before recommending a model for each stage. Treat the offline demo as a workflow illustration. Use additional held-out inputs before generalizing from a live comparison.
+
+## Automatic Hook for Oral Short Videos & Voice / TTS
+
+Whenever the user asks to generate, revise, or render an **oral short video, talking-head script, voiceover/TTS narration, or video editing storyboard** (including when triggered alongside `short-video-script-director` or `jc-video-studio`):
+
+1. **Enforce workflow order first**: Script / spoken pacing & breath-pause cleanup MUST precede TTS voiceover rendering, and voiceover timeline lock MUST precede B-Roll / infographic / animation alignment (never generate B-Roll timings before locking narration and pauses).
+2. **Run a fast 2-round Rubric pass before final delivery or TTS synthesis**:
+   - Use the built-in `oral-video-editing-agent` pack (or a task-specific 4-dimension Rubric covering: ① Opening hook & spoken rhythm, ② Logical depth / structural clarity, ③ Voice/TTS pacing, pauses & audio-visual sync, ④ Redline compliance & privacy scrubbing).
+   - Score the Round 1 draft objectively against the Rubric (using `--mode api` when credentials exist, or zero-key `prepare-judge` / manual scorecard inside the current session).
+   - Feed every dimension scoring `< 4/5` into `patch-prompt` (or direct rubric-targeted revision) to produce Round 2, confirm score improvement, and only then hand the finalized script/timeline to TTS synthesis or video rendering.
+3. **Keep it lean**: For single-shot short video or voice requests, run this Rubric check + 1 targeted revision round quietly and attach a 3-line quality scorecard summary (Round 1 → Round 2 score & key fixes) without blocking the user with unnecessary boilerplate.
 
 ## Modes
 
