@@ -1,6 +1,6 @@
 ---
 name: eval-prompt-loop
-description: Build and calibrate a weighted rubric, compare baseline and revised prompts on the same input, and route workflow stages to the strongest evaluated candidate. Automatically trigger BEFORE finalizing or rendering oral short videos, video scripts, voiceover/TTS narration, audio-visual editing plans, or any complex AI output (口播短视频、短视频脚本、语音配音、TTS、剪辑分镜、模型评测与提示词补齐) so drafts go through Rubric scoring, prompt completion, and order-constraint checks before delivery.
+description: MANDATORY GATE BEFORE finalizing or rendering oral short videos, video scripts, voiceover/TTS narration, or audio-visual editing plans (口播短视频、短视频脚本、声音克隆/语音配音、TTS、剪辑分镜与视觉改版、模型评测与提示词补齐 — 含已有视频工程的增量重配与改画面). Build and calibrate a weighted rubric, score Round 1 drafts, patch any dimension below 4/5 for Round 2, enforce script→TTS→B-roll order constraints, and compare baseline vs revised prompts before delivery.
 ---
 
 # Eval Prompt Loop
@@ -21,7 +21,7 @@ Whenever the user asks to generate, revise, or render an **oral short video, tal
    - Use the built-in `oral-video-editing-agent` pack (or a task-specific 4-dimension Rubric covering: ① Opening hook & spoken rhythm, ② Logical depth / structural clarity, ③ Voice/TTS pacing, pauses & audio-visual sync, ④ Redline compliance & privacy scrubbing).
    - Score the Round 1 draft objectively against the Rubric (using `--mode api` when credentials exist, or zero-key `prepare-judge` / manual scorecard inside the current session).
    - Feed every dimension scoring `< 4/5` into `patch-prompt` (or direct rubric-targeted revision) to produce Round 2, confirm score improvement, and only then hand the finalized script/timeline to TTS synthesis or video rendering.
-3. **Keep it lean**: For single-shot short video or voice requests, run this Rubric check + 1 targeted revision round quietly and attach a 3-line quality scorecard summary (Round 1 → Round 2 score & key fixes) without blocking the user with unnecessary boilerplate.
+3. **Keep it lean & fast (≤ 30s gate budget)**: For single-shot short video, voice, or incremental revision requests, run this 2-round Rubric check directly in-session without spawning extra polling loops or heavy scaffolds (target ≤ 30 seconds), cap automatic post-render rework to **at most 1 targeted P0-only pass** (re-rendering only affected scenes), and attach a 3-line quality scorecard summary (Round 1 → Round 2 score & key fixes) without blocking the user with unnecessary boilerplate.
 
 ## Modes
 
