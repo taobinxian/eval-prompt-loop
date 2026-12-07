@@ -1,0 +1,179 @@
+{
+  "pack_id": "tech-spec-and-review-agent",
+  "title": "研发方案与接口评审",
+  "description": "评估方案的验收范围、接口契约、故障处理与发布验证，适用于小型团队。",
+  "baseline_prompt": "给这个功能写一份方案并帮我评审。",
+  "sample_input": {
+    "project": "内部活动报名服务",
+    "change": "新增 POST /registrations，客户端网络不稳定，允许安全重试。",
+    "constraints": "单 PostgreSQL，无新中间件，用户可能重复提交，按活动限额 200。",
+    "goal": "同一请求重试不会重复占名额，发布后可以暂停新报名并保留历史。"
+  },
+  "hard_constraints": [
+    "先定义范围与验收，再冻结接口。先验证幂等和并发容量，再逐步放量。",
+    "不得把内存计数器当成唯一名额来源。"
+  ],
+  "workflow_steps": [
+    {
+      "step_id": "scope",
+      "order": 1,
+      "name": "范围与验收",
+      "description": "明确目标、边界、验收指标与依赖假设。",
+      "must_precede": [
+        "contract"
+      ]
+    },
+    {
+      "step_id": "contract",
+      "order": 2,
+      "name": "接口契约",
+      "description": "给出请求字段、响应、幂等键语义和错误码。",
+      "must_precede": [
+        "failure"
+      ]
+    },
+    {
+      "step_id": "failure",
+      "order": 3,
+      "name": "故障处理",
+      "description": "定义事务边界、容量竞争处理、超时重试与补偿条件。",
+      "must_precede": [
+        "release"
+      ]
+    },
+    {
+      "step_id": "release",
+      "order": 4,
+      "name": "发布验证",
+      "description": "为接口、并发和回滚制定可执行测试与灰度观察项。",
+      "must_precede": []
+    }
+  ],
+  "dimensions": [
+    {
+      "id": "scope",
+      "name": "范围与验收",
+      "weight": 25,
+      "workflow_stage": "scope",
+      "anchors": {
+        "1": "只复述需求标题。",
+        "3": "说明范围和非目标，但验收不完整。",
+        "5": "范围、非目标、可量化验收指标及依赖假设齐全。"
+      },
+      "signals": {
+        "required_keywords": [
+          "范围",
+          "非目标",
+          "验收指标",
+          "依赖假设"
+        ],
+        "forbidden_patterns": [],
+        "min_length": 30,
+        "order_pairs": []
+      }
+    },
+    {
+      "id": "contract",
+      "name": "接口契约",
+      "weight": 30,
+      "workflow_stage": "contract",
+      "anchors": {
+        "1": "只写一个接口路径。",
+        "3": "给请求字段和响应示例，缺少重试规则。",
+        "5": "定义请求字段、响应示例、幂等键和错误码。"
+      },
+      "signals": {
+        "required_keywords": [
+          "请求字段",
+          "响应示例",
+          "幂等键",
+          "错误码"
+        ],
+        "forbidden_patterns": [],
+        "min_length": 30,
+        "order_pairs": [
+          [
+            "范围与验收",
+            "接口契约"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "failure",
+      "name": "故障处理",
+      "weight": 25,
+      "workflow_stage": "failure",
+      "anchors": {
+        "1": "仅写异常处理。",
+        "3": "有事务边界和并发冲突处理。",
+        "5": "覆盖事务、冲突、超时重试及补偿条件。"
+      },
+      "signals": {
+        "required_keywords": [
+          "事务边界",
+          "并发冲突",
+          "超时重试",
+          "补偿条件"
+        ],
+        "forbidden_patterns": [
+          "只用内存计数器"
+        ],
+        "min_length": 30,
+        "order_pairs": [
+          [
+            "接口契约",
+            "故障处理"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "release",
+      "name": "发布验证",
+      "weight": 20,
+      "workflow_stage": "release",
+      "anchors": {
+        "1": "只说测完发布。",
+        "3": "列回归用例与基本压测。",
+        "5": "给回归用例、压测、灰度指标与明确回滚条件。"
+      },
+      "signals": {
+        "required_keywords": [
+          "回归用例",
+          "压测",
+          "灰度指标",
+          "回滚条件"
+        ],
+        "forbidden_patterns": [],
+        "min_length": 30,
+        "order_pairs": [
+          [
+            "故障处理",
+            "发布验证"
+          ]
+        ]
+      }
+    }
+  ],
+  "calibration_samples": {
+    "poor": {
+      "label": "差 · 只有泛化建议",
+      "content": "整体处理一下，效果好一点，差不多就交付。",
+      "expected_weak_dims": [
+        "scope",
+        "contract",
+        "failure",
+        "release"
+      ]
+    },
+    "medium": {
+      "label": "中 · 四阶段都有轮廓",
+      "content": "## 范围与验收\n范围为活动内报名与状态查询。 非目标为取消报名与短信提醒。\n\n## 接口契约\n请求字段：activity_id，user_id 从身份上下文读取。 响应示例：201 返回 registration_id 和状态。\n\n## 故障处理\n事务边界：插入幂等记录和扣减名额同事务。 并发冲突：以活动行锁和唯一约束保护计数。\n\n## 发布验证\n回归用例：同键同请求，异参数，名额耗尽。 压测：200 名额，201 并发及重复请求混合。"
+    },
+    "good": {
+      "label": "好 · 交付证据完整",
+      "content": "## 范围与验收\n范围为活动内报名与状态查询。 非目标为取消报名与短信提醒。 验收指标：重复请求只增加一个名额，201 次并发最多成功 200 次。 依赖假设：写流量进入同一主库，客户端能稳定生成请求标识。\n\n## 接口契约\n请求字段：activity_id，user_id 从身份上下文读取。 响应示例：201 返回 registration_id 和状态。 幂等键随请求头传入，相同键同参数复用结果。 错误码：409 键冲突或名额已满，400 参数格式错误。\n\n## 故障处理\n事务边界：插入幂等记录和扣减名额同事务。 并发冲突：以活动行锁和唯一约束保护计数。 超时重试：复用原键，读取已提交响应。 补偿条件：事务提交失败时整体回滚，不单独补扣。\n\n## 发布验证\n回归用例：同键同请求，异参数，名额耗尽。 压测：200 名额，201 并发及重复请求混合。 灰度指标：报名成功率、冲突率和写入延迟。 回滚条件：出现超额或重复占位立即停写，历史保持可读。"
+    }
+  }
+}

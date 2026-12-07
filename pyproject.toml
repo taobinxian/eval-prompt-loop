@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eval-prompt-loop"
+version = "0.1.0"
+description = "Rubric calibration, prompt completion and two-round model comparison"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.scripts]
+eval-prompt-loop = "eval_prompt_loop.cli:main"
+
+[tool.setuptools]
+packages = ["eval_prompt_loop", "packs"]
+
+[tool.setuptools.package-data]
+packs = ["*/*.json"]

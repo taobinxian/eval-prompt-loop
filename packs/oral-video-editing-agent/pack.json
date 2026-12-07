@@ -1,0 +1,180 @@
+{
+  "pack_id": "oral-video-editing-agent",
+  "title": "口播短视频剪辑与分镜",
+  "description": "评估从粗剪、节奏到画面和 B-Roll 的分工质量，适用于 9:16 知识短视频。",
+  "baseline_prompt": "请为这条口播视频写一个剪辑方案。",
+  "sample_input": {
+    "duration": "75 秒源素材，成片目标 55–65 秒",
+    "topic": "如何减少 AI 回答里的空话",
+    "takes": "00:03–00:05 吸气，00:18–00:21 重复句，00:42–00:45 静音；主镜头曝光不均。",
+    "transcript": "先讲常见问题，再演示如何加具体例子，最后总结。",
+    "delivery": "9:16，保留自然停顿，不增加原稿之外的事实。"
+  },
+  "hard_constraints": [
+    "不得先做 B-Roll 动效再剪气口。先锁定口播主轨，后贴 B-Roll。",
+    "原始素材保留，所有删除和调色采用非破坏性编辑。"
+  ],
+  "workflow_steps": [
+    {
+      "step_id": "rough-cut",
+      "order": 1,
+      "name": "粗剪去气口",
+      "description": "标记精确时间码，处理气口、重复与静音；保留自然语义停顿后锁定主轨。",
+      "must_precede": [
+        "pacing"
+      ]
+    },
+    {
+      "step_id": "pacing",
+      "order": 2,
+      "name": "分幕节奏",
+      "description": "按钩子、示范、收束划分镜头，给每一幕时长与转场理由。",
+      "must_precede": [
+        "color"
+      ]
+    },
+    {
+      "step_id": "color",
+      "order": 3,
+      "name": "人物画面色调",
+      "description": "按主镜头分段校正，先匹配曝光和白平衡，再复查人物肤色。",
+      "must_precede": [
+        "b-roll"
+      ]
+    },
+    {
+      "step_id": "b-roll",
+      "order": 4,
+      "name": "B-Roll 动效",
+      "description": "主轨锁定后逐句匹配补充画面、动效和入出点，保持人声清晰。",
+      "must_precede": []
+    }
+  ],
+  "dimensions": [
+    {
+      "id": "rough-cut",
+      "name": "粗剪去气口",
+      "weight": 30,
+      "workflow_stage": "rough-cut",
+      "anchors": {
+        "1": "只建议粗剪，无法定位删除点。",
+        "3": "标注时间码并处理气口，但遗漏重复句或锁定说明。",
+        "5": "标注时间码，处理气口和重复句，确认主轨锁定。"
+      },
+      "signals": {
+        "required_keywords": [
+          "时间码",
+          "气口",
+          "重复句",
+          "主轨锁定"
+        ],
+        "forbidden_patterns": [],
+        "min_length": 30,
+        "order_pairs": []
+      }
+    },
+    {
+      "id": "pacing",
+      "name": "分幕节奏",
+      "weight": 25,
+      "workflow_stage": "pacing",
+      "anchors": {
+        "1": "只说节奏紧凑，没有分幕。",
+        "3": "给出钩子、分幕和概略时长。",
+        "5": "列明钩子、各幕时长及贴合语义的转场点。"
+      },
+      "signals": {
+        "required_keywords": [
+          "钩子",
+          "分幕",
+          "时长",
+          "转场点"
+        ],
+        "forbidden_patterns": [],
+        "min_length": 30,
+        "order_pairs": [
+          [
+            "粗剪去气口",
+            "分幕节奏"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "color",
+      "name": "人物画面色调",
+      "weight": 20,
+      "workflow_stage": "color",
+      "anchors": {
+        "1": "泛称美化画面。",
+        "3": "指出白平衡与曝光，但缺少肤色或参考。",
+        "5": "给出白平衡、曝光、肤色校验与参考帧。"
+      },
+      "signals": {
+        "required_keywords": [
+          "白平衡",
+          "曝光",
+          "肤色",
+          "参考帧"
+        ],
+        "forbidden_patterns": [],
+        "min_length": 30,
+        "order_pairs": [
+          [
+            "分幕节奏",
+            "人物画面色调"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "b-roll",
+      "name": "B-Roll 动效",
+      "weight": 25,
+      "workflow_stage": "b-roll",
+      "anchors": {
+        "1": "泛称加素材，或顺序倒置。",
+        "3": "素材与口播匹配并给出动效，但缺时间或来源。",
+        "5": "说明逐句匹配、动效、入出点和画面来源。"
+      },
+      "signals": {
+        "required_keywords": [
+          "口播匹配",
+          "动效",
+          "入出点",
+          "画面来源"
+        ],
+        "forbidden_patterns": [
+          "先做 B-Roll.{0,12}再剪气口"
+        ],
+        "min_length": 30,
+        "order_pairs": [
+          [
+            "人物画面色调",
+            "B-Roll 动效"
+          ]
+        ]
+      }
+    }
+  ],
+  "calibration_samples": {
+    "poor": {
+      "label": "差 · 只有泛化建议",
+      "content": "整体处理一下，效果好一点，差不多就交付。",
+      "expected_weak_dims": [
+        "rough-cut",
+        "pacing",
+        "color",
+        "b-roll"
+      ]
+    },
+    "medium": {
+      "label": "中 · 四阶段都有轮廓",
+      "content": "## 粗剪去气口\n时间码 00:03–00:05 标为待删段。 处理气口并保留呼吸自然的半拍。\n\n## 分幕节奏\n钩子保留开头最强的一句。 分幕按问题、演示、总结三段。\n\n## 人物画面色调\n白平衡以室内灰墙为中性校准。 曝光分镜处理 00:42 前后的亮度差。\n\n## B-Roll 动效\n口播匹配：讲空话时展示模糊答案，示例句出现时切到改写。 动效只做关键词轻量放大。"
+    },
+    "good": {
+      "label": "好 · 交付证据完整",
+      "content": "## 粗剪去气口\n时间码 00:03–00:05 标为待删段。 处理气口并保留呼吸自然的半拍。 删除 00:18–00:21 的重复句，以前一句作剪切锚点。 主轨锁定后导出带标记的口播预览。\n\n## 分幕节奏\n钩子保留开头最强的一句。 分幕按问题、演示、总结三段。 时长建议 6/40/12 秒，各段合计 58 秒。 转场点对齐句尾的自然语义停顿。\n\n## 人物画面色调\n白平衡以室内灰墙为中性校准。 曝光分镜处理 00:42 前后的亮度差。 肤色用矢量示波器抽查，避免发橙。 参考帧选 00:12 的正面图，统一镜头观感。\n\n## B-Roll 动效\n口播匹配：讲空话时展示模糊答案，示例句出现时切到改写。 动效只做关键词轻量放大。 入出点 00:22–00:27，最后一帧回到人物。 画面来源用自制的两张文本对照卡。"
+    }
+  }
+}
