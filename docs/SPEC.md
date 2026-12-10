@@ -1,6 +1,6 @@
 # `eval-prompt-loop` — Product & Engineering Specification (MVP v1.0)
 
-> Target repository: `/Users/taobinxian/开发/gitRepo/eval-prompt-loop`  
+> Target repository: `eval-prompt-loop`  
 > Stack: Pure Python `>= 3.10` standard library (zero mandatory third-party runtime dependencies), universal `SKILL.md`, 100% offline standalone HTML report.  
 > Isolation: Generic developer/creator productivity tool — zero company-specific (`S1`) bindings, zero hardcoded secrets (`S0`), Git author identity `taobinxian <taobinxian@users.noreply.github.com>`.
 
@@ -144,4 +144,4 @@ When calibration **FAILS**, output exact `failed_checks` + which dimensions had 
    - `report-desktop-dark.png` (`1440×900`)
    - `report-mobile.png` (`390×844`)
    Confirm zero console errors and zero horizontal overflow on desktop and mobile.
-4. Commit cleanly on local `main` in `/Users/taobinxian/开发/gitRepo/eval-prompt-loop` using author `taobinxian <taobinxian@users.noreply.github.com>` (do NOT push to remote, do NOT modify `~/.agents/skills/` until after visual QA sign-off). Report HEAD SHA, test summary, CLI demo output summary, and 3 screenshot paths in group chat.
+4. Commit cleanly on local `main` in the `eval-prompt-loop` repository using author `taobinxian <taobinxian@users.noreply.github.com>` (do NOT push to remote, do NOT modify `~/.agents/skills/` until after visual QA sign-off). Report HEAD SHA, test summary, CLI demo output summary, and 3 screenshot paths in group chat.
